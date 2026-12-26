@@ -1,0 +1,112 @@
+/* A green lacquered piano seen from above: lacquer body, red felt strip, ivory keys. */
+:root{
+  color-scheme:light;
+  --lacquer:#0d3b2a; --deep:#08281c; --shine:#1c5a42;
+  --ivory:#fbf8ec; --edge:#cfc9b4; --ink:#13241b; --soft:#56645b;
+  --felt:#b52a35; --press:#bfe5c4; --mint:#a9dcb9;
+  --panel:204px;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--lacquer);color:var(--ivory);
+  font:17px/1.45 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  padding-bottom:calc(var(--panel) + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+[hidden]{display:none!important}
+
+header{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+h1{margin:0;font:700 32px/1.1 "Songti TC","Noto Serif TC","PMingLiU",serif}
+header p{margin:2px 0 0;font-size:15px;color:var(--mint);grid-row:2}
+#install{grid-area:1/2/3/3;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ivory);color:var(--deep);font-weight:600}
+
+.stage{position:sticky;top:0;z-index:2;background:var(--deep);padding-top:env(safe-area-inset-top)}
+.stage iframe,.stage #player{display:block;border:0;width:100%;aspect-ratio:16/9;min-height:200px}
+
+.panel{position:fixed;inset:auto 0 0;z-index:3;background:var(--deep);border-top:1px solid var(--shine);
+  padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+#msg{margin:0;font-size:15px;color:var(--deep);background:#ffe3a3;border-radius:10px;padding:8px 12px;
+  position:absolute;inset:auto 12px calc(100% + 8px)}
+#msg:empty{display:none}
+.now{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.now strong{font-size:21px;line-height:1.3;flex:none}
+.now span{color:var(--mint);font-size:15px;overflow:hidden;text-overflow:ellipsis}
+
+#seek{--p:0%;-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;margin:0;background:none;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--mint) var(--p),var(--shine) var(--p))}
+#seek::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--mint) var(--p),var(--shine) var(--p))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--ivory)}
+#seek::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ivory)}
+.time{display:flex;justify-content:space-between;margin-top:-4px;font-size:14px;color:var(--mint);font-variant-numeric:tabular-nums}
+
+.buttons{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px;margin-top:6px}
+.buttons button{display:flex;flex-direction:column;align-items:center;justify-content:center;height:76px;border-radius:18px;
+  font-size:15px;font-weight:600;background:var(--lacquer);transition:transform .12s,background-color .12s}
+.buttons svg{width:30px;height:30px;fill:currentColor}
+#play{flex-direction:row;gap:8px;background:var(--ivory);color:var(--deep);font-size:21px}
+#play svg{width:36px;height:36px}
+.buttons button:active{transform:scale(.96)}
+#play.wait svg{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}
+.options button{min-height:46px;border-radius:23px;border:1.5px solid var(--shine);font-size:16px;color:var(--mint)}
+.options button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--deep);font-weight:600}
+.options button[aria-pressed=true]::before{content:"✓ "}
+
+/* playlist = a keyboard turned on its side; black keys follow the real 2-3 pattern from C */
+#keys{list-style:none;margin:0;padding:0;border-top:7px solid var(--felt);background:var(--ivory);color:var(--ink)}
+#keys li{position:relative;border-bottom:1px solid var(--edge)}
+#keys li.sharp::after{content:"";display:block;position:absolute;z-index:1;right:0;bottom:-16px;width:27%;height:31px;pointer-events:none;
+  border-radius:7px 0 0 7px;background:linear-gradient(#2d3a33,#0d1511 55%);box-shadow:0 3px 4px #0005}
+#keys button{display:grid;grid-template-columns:34px 1fr;align-items:center;width:100%;min-height:66px;text-align:left;padding:8px 30% 8px 14px}
+#keys button:focus-visible{outline-color:var(--lacquer);outline-offset:-4px}
+#keys b{font-size:19px;line-height:1.3;display:block}
+#keys small{font-size:14px;color:var(--soft);display:block}
+#keys i{font-style:normal;font-size:17px;color:var(--soft);font-variant-numeric:tabular-nums}
+#keys button:active,#keys [aria-current]{background:var(--press);box-shadow:inset 0 5px 7px -4px #0004}
+#keys [aria-current] small,#keys [aria-current] i{color:#1d4a34}
+#keys svg{width:20px;height:20px;fill:#0d5a3a;display:block}
+.playing #keys svg rect{transform-origin:bottom;animation:bar .7s ease-in-out infinite alternate}
+#keys svg rect:nth-child(2){animation-delay:-.35s!important}
+#keys svg rect:nth-child(3){animation-delay:-.55s!important}
+@keyframes bar{from{transform:scaleY(.3)}}
+
+footer{padding:18px 16px 24px;font-size:14px;color:var(--mint)}
+footer a{color:inherit}
+
+dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:22px;padding:22px;background:var(--ivory);color:var(--ink)}
+dialog::backdrop{background:#04150dcc}
+dialog h2{margin:0 0 8px;font-size:24px}
+#steps{margin:0 0 18px;padding-left:1.4em;font-size:18px}
+#steps li{margin:10px 0}
+#external,#close{display:grid;place-items:center;width:100%;min-height:52px;border-radius:26px;font-weight:600;font-size:18px;text-decoration:none}
+#external{background:var(--lacquer);color:var(--ivory);margin-bottom:8px}
+#close{border:1.5px solid var(--edge)}
+
+@media(max-height:620px) and (max-width:899px){
+  :root{--panel:176px}
+  .stage{position:static}
+  .buttons button{height:56px}
+  .buttons svg{width:22px;height:22px}
+}
+@media(min-width:560px) and (max-width:899px){
+  .stage iframe,.stage #player{max-width:480px;margin:auto}
+  .panel{padding-inline:max(20px,calc(50% - 260px))}
+}
+@media(min-width:900px){
+  body{padding-bottom:0}
+  header{max-width:1120px;margin:auto;padding:28px 24px 20px}
+  h1{font-size:44px}
+  main{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr;column-gap:32px;max-width:1120px;margin:auto;padding:0 24px 32px;align-items:start}
+  .stage,.panel{grid-column:1}
+  .stage{position:static}
+  .panel{position:relative;inset:auto;border:0;padding:20px 24px 24px}
+  #msg{position:static;margin-bottom:12px}
+  .list{grid-area:1/2/3/3}
+  .options{padding:0 0 14px}
+  footer{padding-inline:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>綠鋼琴</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="打開就能聽凱文柯恩《綠鋼琴》。大按鈕、十首歌一點就播，可以裝到手機桌面。">
+<!-- YouTube refuses to play (error 153) when the Referer header is missing -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0d3b2a">
+<meta name="apple-mobile-web-app-title" content="綠鋼琴">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="綠鋼琴">
+<meta property="og:description" content="凱文柯恩《綠鋼琴》，打開就能聽。">
+<meta property="og:image" content="https://meteorve.github.io/green-piano/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>綠鋼琴</h1>
+  <p>凱文柯恩 Kevin Kern</p>
+  <button id="install" type="button">裝到桌面</button>
+</header>
+
+<main>
+  <!-- YouTube terms: player stays visible, at least 200x200, nothing drawn on top of it -->
+  <div class="stage"><div id="player"></div></div>
+
+  <section class="panel" aria-label="播放控制">
+    <p id="msg" role="status"></p>
+    <div class="now"><strong id="zh"></strong><span id="en"></span></div>
+    <input id="seek" type="range" min="0" max="100" value="0" step="1" aria-label="播放進度">
+    <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="buttons">
+      <button id="prev" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg>上一首</button>
+      <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4v16l13-8z"/></svg><span id="playText">播放</span></button>
+      <button id="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg>下一首</button>
+    </div>
+  </section>
+
+  <section class="list" aria-label="歌曲">
+    <div class="options">
+      <button id="repeat" type="button" aria-pressed="false">重複這一首</button>
+      <button id="awake" type="button" aria-pressed="true">螢幕不要關</button>
+    </div>
+    <ol id="keys"></ol>
+    <footer>
+      聲音來自 YouTube 上的 <a href="https://www.youtube.com/channel/UCBpDP2UpIr08hKjBTUgIxww" target="_blank" rel="noopener">Kevin Kern 頻道</a>。這是樂迷做的播放器，不是官方網站。
+    </footer>
+  </section>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <h2 id="sheetTitle">裝到桌面</h2>
+  <ol id="steps"></ol>
+  <a id="external" hidden>用瀏覽器打開</a>
+  <button id="close" type="button">知道了</button>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
