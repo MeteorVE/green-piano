@@ -109,4 +109,20 @@ dialog h2{margin:0 0 8px;font-size:24px}
   .options{padding:0 0 14px}
   footer{padding-inline:0}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* screen saver: only the YouTube picture (its minimum 200x200, never covered) drifts over black.
+   Sideways and up-down run at different speeds, so the path keeps changing. */
+.hint{display:none}
+body.guard :is(header,.stage,.panel,.list){pointer-events:none}
+body.saver{background:#000;overflow:hidden}
+body.saver :is(header,.panel,.list){visibility:hidden}
+body.saver .stage{position:fixed;inset:env(safe-area-inset-top) auto auto 0;z-index:9;width:200px;padding:0;background:#000;
+  animation:sway 41s linear infinite alternate,rise 29s linear infinite alternate}
+body.saver .stage iframe{width:200px;height:200px;aspect-ratio:auto}
+body.saver .hint{display:block;margin:0;height:40px;font-size:14px;line-height:40px;text-align:center;color:#5b6f63}
+@keyframes sway{from{translate:0}to{translate:calc(100vw - 200px)}}
+@keyframes rise{from{transform:none}to{transform:translateY(calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  /* still has to move: jump now and then in place of gliding */
+  body.saver .stage{animation:sway 80s steps(5,jump-none) infinite alternate,rise 60s steps(7,jump-none) infinite alternate!important}
+}

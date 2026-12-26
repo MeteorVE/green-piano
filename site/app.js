@@ -28,7 +28,7 @@ let at = saved.at > 0 && saved.at < SONGS[index].sec - 8 ? saved.at : 0;
 let repeat = saved.repeat === true;
 let awake = saved.awake !== false;
 let yt = null, ready = false, wantPlay = false, playing = false, started = false;
-let dragging = false, failures = 0, watchdog = 0, loadedAt = 0;
+let saving = false, dragging = false, failures = 0, watchdog = 0, loadedAt = 0;
 
 /* ---------- drawing ---------- */
 $("keys").innerHTML = SONGS.map((s, n) => `<li class="${SHARP_AFTER.has(n) ? "sharp" : ""}"><button type="button" data-n="${n}">
@@ -63,9 +63,11 @@ function draw() {
       ? '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="4" width="4" height="15"/><rect x="8" y="1" width="4" height="18"/><rect x="15" y="7" width="4" height="12"/></svg>'
       : n + 1;
   }
+  $("saverText").textContent = s.zh;
+  if (saving && !on) wake();
   drawTime();
 }
-const say = text => { $("msg").textContent = text; };
+const say = text => { $("msg").textContent = text; if (text) wake(); };
 const save = () => store.set({ index, at: Math.floor(at), repeat, awake });
 
 /* ---------- playing ---------- */
@@ -191,6 +193,41 @@ async function keepAwake() {
 }
 if (!("wakeLock" in navigator)) $("awake").hidden = true;
 document.addEventListener("visibilitychange", keepAwake);
+
+/* ---------- screen saver: black, with the small YouTube picture always drifting (no OLED burn-in) ---------- */
+const SAVER_AFTER = 60000, themeColor = document.querySelector("meta[name=theme-color]");
+let touchedAt = Date.now(), guard = 0, mouse = "", scrolled = 0;
+function sleep() {
+  saving = true;
+  scrolled = scrollY;
+  clearTimeout(guard);
+  document.body.classList.add("saver", "guard");
+  themeColor.content = "#000000";
+}
+function wake() {
+  touchedAt = Date.now();
+  if (!saving) return;
+  saving = false;
+  document.body.classList.remove("saver");
+  scrollTo(0, scrolled);
+  themeColor.content = "#0d3b2a";
+  release();
+}
+// "guard" keeps everything inert until the waking tap is over, so it never presses a button.
+function release() {
+  clearTimeout(guard);
+  guard = setTimeout(() => document.body.classList.remove("guard"), 400);
+}
+setInterval(() => {
+  if (playing && !saving && !$("sheet").open && Date.now() - touchedAt >= SAVER_AFTER) sleep();
+}, 1000);
+addEventListener("pointerdown", () => { const was = saving; wake(); if (was) clearTimeout(guard); }, true);
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => { if (!saving && document.body.classList.contains("guard")) release(); }, true);
+addEventListener("pointermove", e => {
+  const here = `${e.screenX},${e.screenY}`; // browsers also send moves when only the page moved
+  if (here !== mouse) { mouse = here; wake(); }
+}, true);
+for (const type of ["keydown", "wheel"]) addEventListener(type, wake, { capture: true, passive: true });
 
 /* ---------- controls ---------- */
 $("play").onclick = toggle;

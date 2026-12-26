@@ -9,6 +9,10 @@
 - 圖示重畫：`python3 icons.py`（需要 Pillow，字型用 macOS 內建宋體）。
 - 本機預覽：`python3 -m http.server 8137 --directory site`
 
+## 螢幕保護
+
+播放中 60 秒沒碰（`SAVER_AFTER`）就全黑，只剩 200x200 的 YouTube 畫面一直飄，避免 OLED 烙印。第一下觸碰只恢復畫面，不會按到按鈕。YouTube 畫面不能遮也不能更小，所以用移動的方式處理。
+
 ## 不要踩
 
 - 不能改放 claude.ai Artifact：它會擋 YouTube iframe 和 service worker。
