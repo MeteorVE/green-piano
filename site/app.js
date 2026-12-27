@@ -12,6 +12,7 @@ const SONGS = [
   ["0wLyYXfqckQ", "紙雲", "Paper Clouds", 188],
   ["WbhHw-Q-UA4", "雨後", "After the Rain", 251],
 ].map(([id, zh, en, sec]) => ({ id, zh, en, sec }));
+const STATION = { zh: "瑞士古典電台", en: "Radio Swiss Classic", url: "https://stream.srg-ssr.ch/srgssr/rsc_de/mp3/128" };
 const SHARP_AFTER = new Set([0, 1, 3, 4, 5, 7, 8]); // C D E F G A B C D E
 const PLAY = "M7 4v16l13-8z", PAUSE = "M6 4h4.5v16H6zM13.5 4H18v16h-4.5z";
 
@@ -27,6 +28,7 @@ let index = SONGS[saved.index] ? saved.index : 0;
 let at = saved.at > 0 && saved.at < SONGS[index].sec - 8 ? saved.at : 0;
 let repeat = saved.repeat === true;
 let awake = saved.awake !== false;
+let onRadio = saved.onRadio === true;
 let yt = null, ready = false, wantPlay = false, playing = false, started = false;
 let saving = false, dragging = false, failures = 0, watchdog = 0, loadedAt = 0;
 
@@ -46,7 +48,11 @@ function drawTime() {
   $("dur").textContent = clock(d);
 }
 function draw() {
-  const s = SONGS[index], on = playing || wantPlay;
+  const s = onRadio ? STATION : SONGS[index], on = playing || wantPlay;
+  document.body.classList.toggle("onRadio", onRadio);
+  $("by").textContent = onRadio ? "現在聽的是直播電台" : "凱文柯恩 Kevin Kern";
+  $("toAlbum").setAttribute("aria-pressed", !onRadio);
+  $("toRadio").setAttribute("aria-pressed", onRadio);
   $("zh").textContent = s.zh;
   $("en").textContent = s.en;
   $("playIcon").setAttribute("d", on ? PAUSE : PLAY);
@@ -68,7 +74,7 @@ function draw() {
   drawTime();
 }
 const say = text => { $("msg").textContent = text; if (text) wake(); };
-const save = () => store.set({ index, at: Math.floor(at), repeat, awake });
+const save = () => store.set({ index, at: Math.floor(at), repeat, awake, onRadio });
 
 /* ---------- playing ---------- */
 function expectSound() {
@@ -76,7 +82,7 @@ function expectSound() {
   clearTimeout(watchdog);
   // Some phones only accept the very first play as a tap on the YouTube picture itself.
   watchdog = setTimeout(() => {
-    if (playing || !wantPlay) return;
+    if (onRadio || playing || !wantPlay) return;
     if (!navigator.onLine) say("現在沒有網路，連上之後再按播放。");
     else if (!ready) say("YouTube 還沒連上，請稍等，或關掉重開一次。");
     else if (yt.getPlayerState() !== YT.PlayerState.BUFFERING) { wantPlay = false; say("還沒有聲音嗎？點一下上面的畫面就會開始。"); draw(); }
@@ -97,6 +103,7 @@ function choose(n, from = 0) {
 }
 function toggle() {
   say("");
+  if (onRadio) return playing || wantPlay ? radioOff() : tune();
   if (playing || wantPlay) {
     wantPlay = false;
     clearTimeout(watchdog);
@@ -117,6 +124,10 @@ function seek(to) {
 
 function onState({ data }) {
   const S = YT.PlayerState;
+  if (onRadio) { // late events from the switch; YouTube must stay quiet now
+    if (data === S.PLAYING) { started = true; yt.pauseVideo(); }
+    return;
+  }
   if (data === S.PLAYING) {
     clearTimeout(watchdog);
     playing = started = true;
@@ -136,6 +147,7 @@ function onState({ data }) {
   draw();
 }
 function onError() {
+  if (onRadio) return;
   clearTimeout(watchdog);
   playing = wantPlay = false;
   if (++failures >= SONGS.length) { say("你所在的地區目前播不了這張專輯。"); return draw(); }
@@ -153,23 +165,105 @@ window.onYouTubeIframeAPIReady = () => {
         ready = true;
         yt.getIframe().title = "YouTube 播放畫面";
         // A song may have been picked while YouTube was still loading.
-        if (wantPlay) yt.loadVideoById({ videoId: SONGS[index].id, startSeconds: at });
+        if (onRadio) yt.cueVideoById({ videoId: SONGS[index].id, startSeconds: at });
+        else if (wantPlay) yt.loadVideoById({ videoId: SONGS[index].id, startSeconds: at });
         document.documentElement.dataset.ready = "1";
       },
       onStateChange: onState,
       onError,
-      onAutoplayBlocked() { wantPlay = false; clearTimeout(watchdog); say("點一下上面的畫面就會開始。"); draw(); },
+      onAutoplayBlocked() { if (onRadio) return; wantPlay = false; clearTimeout(watchdog); say("點一下上面的畫面就會開始。"); draw(); },
     },
   });
 };
 const api = document.createElement("script");
 api.src = "https://www.youtube.com/iframe_api";
-api.onerror = () => { wantPlay = false; say("連不上 YouTube。檢查網路後，關掉重開一次。"); draw(); };
+api.onerror = () => { if (onRadio) return; wantPlay = false; say("連不上 YouTube。檢查網路後，關掉重開一次。"); draw(); };
 document.head.append(api);
+
+/* ---------- radio: a plain live stream, so it also plays with the screen off ---------- */
+const radio = new Audio();
+let retry = 0, drops = 0;
+function tune() {
+  clearTimeout(retry);
+  wantPlay = true;
+  playing = false;
+  mediaKeys();
+  radio.src = STATION.url; // a fresh connection each time, so it is always live
+  radio.play().catch(e => {
+    if (e.name !== "NotAllowedError" || !onRadio) return; // network trouble is handled by "error"
+    radioOff();
+    say("再按一次播放就會開始。");
+  });
+  retry = setTimeout(reconnect, 12000);
+  draw();
+}
+function hangUp() {
+  clearTimeout(retry);
+  if (!radio.hasAttribute("src")) return;
+  radio.removeAttribute("src");
+  radio.load(); // drops the connection, so nothing keeps downloading
+}
+function radioOff() {
+  playing = wantPlay = false;
+  drops = 0;
+  hangUp();
+  draw();
+}
+function reconnect() {
+  if (!onRadio || !(playing || wantPlay)) return;
+  playing = false;
+  wantPlay = true;
+  hangUp();
+  if (++drops > 8) { radioOff(); return say("電台現在連不上，等一下再按播放。"); }
+  say(navigator.onLine ? "電台斷線了，正在重新連線。" : "現在沒有網路，連上之後會自己接著播。");
+  retry = setTimeout(tune, Math.min(drops * 2000, 10000));
+  draw();
+}
+radio.addEventListener("playing", () => {
+  if (!onRadio) return;
+  clearTimeout(retry);
+  playing = true;
+  wantPlay = false;
+  drops = 0;
+  say("");
+  draw();
+});
+radio.addEventListener("waiting", () => { if (playing) { clearTimeout(retry); retry = setTimeout(reconnect, 12000); } });
+radio.addEventListener("timeupdate", () => { if (playing) clearTimeout(retry); });
+// Headphones pulled out, a phone call, or the lock screen button.
+radio.addEventListener("pause", () => { if (onRadio && playing && radio.hasAttribute("src") && !radio.ended) radioOff(); });
+for (const type of ["error", "ended"]) radio.addEventListener(type, () => { if (radio.hasAttribute("src")) reconnect(); });
+
+function mediaKeys() {
+  const m = navigator.mediaSession;
+  if (!m) return;
+  m.metadata = onRadio ? new MediaMetadata({ title: STATION.en, artist: STATION.zh, artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }) : null;
+  m.setActionHandler("play", onRadio ? () => { if (!playing && !wantPlay) tune(); } : null);
+  m.setActionHandler("pause", onRadio ? radioOff : null);
+}
+
+function change(to) {
+  if (to === onRadio) return;
+  const on = playing || wantPlay;
+  clearTimeout(watchdog);
+  say("");
+  if (to) {
+    if (started) at = yt.getCurrentTime();
+    if (ready) yt.pauseVideo();
+  } else hangUp();
+  onRadio = to;
+  playing = wantPlay = false;
+  drops = 0;
+  mediaKeys();
+  draw(); // the YouTube picture has to be visible before it plays
+  if (on) toggle(); // music was on, so it stays on
+  keepAwake();
+  save();
+}
 
 let tick = 0;
 setInterval(() => {
-  if (!playing) return;
+  if (!playing || onRadio) return;
   at = yt.getCurrentTime();
   drawTime();
   if (++tick % 10 === 0) save();
@@ -179,7 +273,7 @@ addEventListener("pagehide", save);
 /* ---------- screen stays on, since YouTube goes silent when a phone locks ---------- */
 let lock = null, asking = false;
 async function keepAwake() {
-  const need = () => awake && playing && document.visibilityState === "visible";
+  const need = () => awake && playing && !onRadio && document.visibilityState === "visible";
   if (asking) return;
   asking = true;
   try {
@@ -230,6 +324,8 @@ addEventListener("pointermove", e => {
 for (const type of ["keydown", "wheel"]) addEventListener(type, wake, { capture: true, passive: true });
 
 /* ---------- controls ---------- */
+$("toAlbum").onclick = () => change(false);
+$("toRadio").onclick = () => change(true);
 $("play").onclick = toggle;
 $("prev").onclick = () => choose(index - 1);
 $("next").onclick = () => choose(index + 1);

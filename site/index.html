@@ -21,13 +21,25 @@
 <body>
 <header>
   <h1>綠鋼琴</h1>
-  <p>凱文柯恩 Kevin Kern</p>
+  <p id="by">凱文柯恩 Kevin Kern</p>
   <button id="install" type="button">裝到桌面</button>
 </header>
+
+<nav class="switch" aria-label="要聽什麼">
+  <button id="toAlbum" type="button">綠鋼琴專輯</button>
+  <button id="toRadio" type="button">瑞士古典電台</button>
+</nav>
 
 <main>
   <!-- YouTube terms: player stays visible, at least 200x200, nothing drawn on top of it -->
   <div class="stage"><div id="player"></div><p class="hint"><span id="saverText"></span>，碰一下恢復</p></div>
+
+  <section class="radio" aria-label="瑞士古典電台">
+    <div class="dial" aria-hidden="true"><i></i></div>
+    <h2>整天播古典音樂</h2>
+    <p>瑞士公共廣播的直播電台，沒有廣告，偶爾有人用德語簡短介紹。</p>
+    <p>關掉螢幕也能繼續聽。</p>
+  </section>
 
   <section class="panel" aria-label="播放控制">
     <p id="msg" role="status"></p>
@@ -47,7 +59,10 @@
       <button id="awake" type="button" aria-pressed="true">螢幕不要關</button>
     </div>
     <ol id="keys"></ol>
-    <footer>
+    <footer class="forRadio">
+      聲音來自 <a href="https://www.radioswissclassic.ch/en" target="_blank" rel="noopener">Radio Swiss Classic</a> 官方直播。想知道現在播哪一首，看<a href="https://www.radioswissclassic.ch/en/music-programme" target="_blank" rel="noopener">電台的節目表</a>。這不是電台的官方網站。
+    </footer>
+    <footer class="forAlbum">
       聲音來自 YouTube 上的 <a href="https://www.youtube.com/channel/UCBpDP2UpIr08hKjBTUgIxww" target="_blank" rel="noopener">Kevin Kern 頻道</a>。這是樂迷做的播放器，不是官方網站。
     </footer>
   </section>
